@@ -8,7 +8,7 @@ what could go wrong, and whether the chain is safe to use at all.
 from __future__ import annotations
 
 from .amounts import TokenAmount
-from .config import CHAIN_NAMES, KNOWN_TOKENS
+from .config import KNOWN_TOKENS, network_for
 
 
 def gwei(wei: int) -> float:
@@ -37,12 +37,13 @@ def risk_notes(
 ) -> list[str]:
     """Return a list of plain-English risk notes for the plan."""
     notes: list[str] = []
-    if chain_id == 1:
+    network = network_for(chain_id)
+    if network is not None and network.is_mainnet:
         notes.append("MAINNET LOCK: this chain is mainnet — agent-wallet will not build a plan.")
-    elif chain_id not in CHAIN_NAMES:
+    elif network is None or not network.allowed:
         notes.append("Unknown chain id %d — treated as unsafe, no plan built." % chain_id)
     else:
-        notes.append("Network: %s (chain id %d). Testnet — the ETH/tokens involved have no real value." % (CHAIN_NAMES[chain_id], chain_id))
+        notes.append("Network: %s (chain id %d). Testnet — the ETH/tokens involved have no real value." % (network.name, chain_id))
 
     if recipient_is_contract:
         notes.append(

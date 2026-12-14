@@ -10,7 +10,7 @@ from __future__ import annotations
 from web3 import Web3
 
 from .amounts import TokenAmount
-from .config import ERC20_ABI, KNOWN_TOKENS
+from .config import ERC20_ABI, KNOWN_TOKENS, network_for, network_name
 from .providers import parse_revert
 from .safety import ensure_testnet
 
@@ -27,13 +27,12 @@ class WalletService:
 
     def describe_network(self) -> dict:
         cid = self.chain_id()
-        from .config import CHAIN_NAMES
-
+        network = network_for(cid)
         return {
             "chain_id": cid,
-            "name": CHAIN_NAMES.get(cid, "unknown chain"),
-            "allowed": cid in CHAIN_NAMES,
-            "mainnet": cid == 1,
+            "name": network_name(cid),
+            "allowed": network.allowed if network is not None else False,
+            "mainnet": network.is_mainnet if network is not None else False,
         }
 
     # -- balances --------------------------------------------------------------

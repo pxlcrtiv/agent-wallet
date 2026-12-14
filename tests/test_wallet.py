@@ -74,3 +74,20 @@ def test_chain_id_from_fixtures(w3):
     assert svc_.chain_id() == SEPOLIA_CHAIN_ID
     info = svc_.describe_network()
     assert info["allowed"] is True and info["mainnet"] is False
+
+
+def test_describe_network_mainnet_is_not_allowed():
+    # Regression: "allowed" used to mean membership in CHAIN_NAMES, which
+    # includes mainnet — so mainnet read as allowed.
+    svc_ = WalletService(Web3(FixturesProvider(chain_id=1)))
+    info = svc_.describe_network()
+    assert info["chain_id"] == 1
+    assert info["name"] == "Ethereum Mainnet"
+    assert info["allowed"] is False and info["mainnet"] is True
+
+
+def test_describe_network_unknown_chain_is_not_allowed():
+    svc_ = WalletService(Web3(FixturesProvider(chain_id=9999)))
+    info = svc_.describe_network()
+    assert info["allowed"] is False and info["mainnet"] is False
+    assert info["name"] == "unknown chain 9999"

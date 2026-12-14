@@ -6,22 +6,57 @@ is ever accepted.  Mainnet (chain id 1) is not on it and never will be.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 # --- chains -----------------------------------------------------------------
 
 MAINNET_CHAIN_ID = 1
 SEPOLIA_CHAIN_ID = 11155111
 ANVIL_CHAIN_ID = 31337
 
-# Chains agent-wallet will operate on.  Everything else is refused.
-# 11155111 = Ethereum Sepolia (public testnet, fake money)
-# 31337    = anvil / Hardhat local chain (foundry dev server)
-ALLOWED_CHAIN_IDS = frozenset({SEPOLIA_CHAIN_ID, ANVIL_CHAIN_ID})
 
-CHAIN_NAMES = {
-    MAINNET_CHAIN_ID: "Ethereum Mainnet",
-    SEPOLIA_CHAIN_ID: "Ethereum Sepolia (testnet)",
-    ANVIL_CHAIN_ID: "anvil local chain (testnet)",
+@dataclass(frozen=True)
+class Network:
+    """One known chain: its human name and whether agent-wallet may use it.
+
+    This registry is the single definition of chain identity.  The
+    allow-list and the name table below are both derived from it, so the
+    safety guard and every human-facing chain label read the same facts
+    and can never disagree about whether a chain is allowed.  Adding a
+    chain is one row here.
+    """
+
+    chain_id: int
+    name: str
+    is_mainnet: bool = False
+    allowed: bool = False
+
+
+# 11155111 = Ethereum Sepolia (public testnet, fake money) — allowed
+# 31337    = anvil / Hardhat local chain (foundry dev server) — allowed
+# 1        = Ethereum Mainnet — known by name, never allowed
+NETWORKS: dict[int, Network] = {
+    MAINNET_CHAIN_ID: Network(MAINNET_CHAIN_ID, "Ethereum Mainnet", is_mainnet=True),
+    SEPOLIA_CHAIN_ID: Network(SEPOLIA_CHAIN_ID, "Ethereum Sepolia (testnet)", allowed=True),
+    ANVIL_CHAIN_ID: Network(ANVIL_CHAIN_ID, "anvil local chain (testnet)", allowed=True),
 }
+
+# Chains agent-wallet will operate on.  Everything else is refused.
+ALLOWED_CHAIN_IDS = frozenset(n.chain_id for n in NETWORKS.values() if n.allowed)
+
+CHAIN_NAMES = {chain_id: network.name for chain_id, network in NETWORKS.items()}
+
+
+def network_for(chain_id: int) -> Network | None:
+    """The registry row for ``chain_id``, or None if the chain is unknown."""
+    return NETWORKS.get(chain_id)
+
+
+def network_name(chain_id: int) -> str:
+    """Human name for a chain id; unknown ids still say which id it was."""
+    network = NETWORKS.get(chain_id)
+    return network.name if network is not None else "unknown chain %d" % chain_id
+
 
 DEFAULT_RPC = "https://ethereum-sepolia-rpc.publicnode.com"
 ANVIL_RPC = "http://127.0.0.1:8545"
