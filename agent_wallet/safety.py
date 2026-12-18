@@ -14,7 +14,7 @@ Three layers, in order:
 
 from __future__ import annotations
 
-from .config import ALLOWED_CHAIN_IDS, MAINNET_CHAIN_ID
+from .config import ALLOWED_CHAIN_IDS, network_for
 
 
 class SafetyError(RuntimeError):
@@ -22,7 +22,8 @@ class SafetyError(RuntimeError):
 
 
 def chain_is_allowed(chain_id: int) -> bool:
-    return chain_id in ALLOWED_CHAIN_IDS
+    network = network_for(chain_id)
+    return network is not None and network.allowed
 
 
 def ensure_testnet(chain_id: int) -> None:
@@ -30,13 +31,14 @@ def ensure_testnet(chain_id: int) -> None:
 
     Mainnet (1) gets a dedicated message; unknown chains get a generic one.
     """
-    if chain_id == MAINNET_CHAIN_ID:
+    network = network_for(chain_id)
+    if network is not None and network.is_mainnet:
         raise SafetyError(
             "MAINNET LOCKED: agent-wallet refuses to operate on Ethereum Mainnet "
             "(chain id 1). Testnet-only by design — real funds are never touched. "
             "Allowed chains: %s." % ", ".join(str(c) for c in sorted(ALLOWED_CHAIN_IDS))
         )
-    if chain_id not in ALLOWED_CHAIN_IDS:
+    if network is None or not network.allowed:
         raise SafetyError(
             "chain id %d is not in the allow-list (%s). "
             "agent-wallet only runs on testnets / local chains." % (chain_id, ", ".join(str(c) for c in sorted(ALLOWED_CHAIN_IDS)))

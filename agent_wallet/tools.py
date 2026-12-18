@@ -16,6 +16,7 @@ from __future__ import annotations
 from agentlab import tool
 from web3 import Web3
 
+from .config import network_name
 from .providers import FIXTURE_RECIPIENT, FIXTURE_SPENDER, FIXTURE_USER, resolve_rpc
 from .risk import human_ether, risk_notes
 from .txbuilder import UnsignedTxBuilder, erc20_transfer_data
@@ -166,8 +167,6 @@ def plan_transfer(
     )
     dry = svc.dry_run({"from": from_c, "to": tx["to"], "value": value_wei, "data": data})
 
-    from .config import CHAIN_NAMES
-
     cid = svc.chain_id()
     notes = risk_notes(
         chain_id=cid,
@@ -187,7 +186,7 @@ def plan_transfer(
     fee_wei = gas * fees["max_fee_per_gas_wei"]
 
     return {
-        "network": CHAIN_NAMES.get(cid, "unknown chain %d" % cid),
+        "network": network_name(cid),
         "chain_id": cid,
         "from": from_c,
         "to": to_c,

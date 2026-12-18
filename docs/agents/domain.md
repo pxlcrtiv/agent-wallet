@@ -23,8 +23,7 @@ Single-context repo (this repo):
 /
 ├── CONTEXT.md
 ├── docs/adr/
-│   ├── 2026-10-21-example-decision.md
-│   └── 2026-11-04-another-decision.md
+│   └── 2026-10-21-token-scale-comes-from-the-chain.md
 └── agent_wallet/
 ```
 
