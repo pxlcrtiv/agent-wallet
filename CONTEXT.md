@@ -14,6 +14,10 @@ See parent CONTEXT.md for shared domain terms.
   decimals.
 - **Plan** — an unsigned transaction plus its gas, fees, dry-run verdict and
   plain-English risk notes. Nothing in a plan is signed.
+- **Fee quote** — what one gas unit will cost on the connected chain: base
+  fee, capped priority fee, worst-case fee, and whether the chain speaks
+  EIP-1559. Produced only by `fees.quote_fees`; the plan, the risk notes
+  and the built transaction all read the same quote.
 
 ## Architecture Decisions
 <!-- ADRs go here when they exist -->

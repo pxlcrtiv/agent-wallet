@@ -146,5 +146,5 @@ FAUCETS = {
     ],
 }
 
-FEE_BUFFER_MULTIPLIER = 1.1  # estimated gas x1.1 headroom on the plan
-MAX_PRIORITY_FEE_WEI = 3_000_000_000  # 3 gwei cap for suggested priority fee
+# Priority-fee cap for every suggested quote — read by fees.quote_fees.
+MAX_PRIORITY_FEE_WEI = 3_000_000_000  # 3 gwei

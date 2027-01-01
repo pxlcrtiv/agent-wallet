@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from .amounts import TokenAmount
 from .config import KNOWN_TOKENS, network_for
+from .fees import worst_case_fee_wei
 
 
 def gwei(wei: int) -> float:
@@ -67,7 +68,7 @@ def risk_notes(
                 "treat as high risk and verify independently." % token
             )
 
-    fee_wei = gas * max_fee_per_gas
+    fee_wei = worst_case_fee_wei(gas, max_fee_per_gas)
     notes.append("Estimated gas: %d units at max fee %.1f gwei → worst-case fee ≈ %s." % (gas, gwei(max_fee_per_gas), human_ether(fee_wei)))
 
     if dry_run.get("reverted"):

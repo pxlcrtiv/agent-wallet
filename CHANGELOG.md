@@ -13,6 +13,10 @@ a CLI and a demo).
   ERC-20 value together with the token's scale and symbol, and owns the
   only conversion from raw units to a human number. `WalletService.token_amount`
   is the single place decimals are read from the chain.
+- **Fee quote** (`agent_wallet/fees.py`): one `FeeQuote` — base fee, capped
+  priority fee, worst-case fee, gas estimate — feeds the tx builder, the
+  risk notes and the CLI, so the plan and the built transaction can never
+  disagree about the chain's fees.
 
 ### Fixed
 
@@ -20,12 +24,22 @@ a CLI and a demo).
   hardcoded 6 — an 18-decimals token allowance (WETH, DAI) was reported
   10^12 too large. Both branches of `check_allowance` now return the same
   per-token keys, and balances carry the scaled amount too.
+- `supports_1559` is no longer hardcoded `True`: the fee suggestion now
+  reports what the latest block says, matching the tx builder's own probe,
+  and a legacy chain is priced flat at its gas price with no tip.
 
 ### Changed
 
 - `risk.human_amount` is gone: token amounts are formatted by
   `TokenAmount.display`, and `risk_notes` no longer defaults `token_decimals`
   to 6.
+- Worst-case fee math (`gas × max fee`) lives in one place
+  (`fees.worst_case_fee_wei`) instead of being re-derived in `tools`,
+  `risk` and `cli`; the tx builder takes its fee defaults and its
+  1559-vs-legacy decision from the same quote instead of re-probing the
+  chain behind a lazy import; the priority-fee cap comes from
+  `config.MAX_PRIORITY_FEE_WEI` instead of a literal in two places, and
+  the unused `FEE_BUFFER_MULTIPLIER` constant is gone.
 
 ## [0.1.0] — 2026-08-23
 

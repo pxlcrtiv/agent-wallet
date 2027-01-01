@@ -26,6 +26,7 @@ from web3 import Web3
 from . import __version__
 from .agent import build_agent
 from .config import FAUCETS
+from .fees import worst_case_fee_wei
 from .providers import FIXTURE_USER, connect
 from .risk import human_ether, summarize_plan
 from .safety import SafetyError, ensure_testnet, sign_confirmation_prompt
@@ -283,7 +284,7 @@ def sign(ctx: click.Context, planfile: str, keyfile: str | None, broadcast: bool
         sys.exit(EXIT_SAFETY)
 
     balance = svc.get_balance(from_addr)
-    fee = int(tx.get("gas", 0)) * int(tx.get("maxFeePerGas", tx.get("gasPrice", 0)))
+    fee = worst_case_fee_wei(int(tx.get("gas", 0)), int(tx.get("maxFeePerGas", tx.get("gasPrice", 0))))
     total = int(tx.get("value", 0)) + fee
     if balance < total:
         click.echo("NOTE: wallet balance %s is below value+fee %s." % (
