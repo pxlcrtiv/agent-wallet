@@ -17,6 +17,7 @@ from agentlab import tool
 from web3 import Web3
 
 from .config import network_name
+from .fees import estimate_gas, worst_case_fee_wei
 from .providers import FIXTURE_RECIPIENT, FIXTURE_SPENDER, FIXTURE_USER, resolve_rpc
 from .risk import human_ether, risk_notes
 from .txbuilder import UnsignedTxBuilder, erc20_transfer_data
@@ -151,7 +152,7 @@ def plan_transfer(
         symbol = "ETH"
         value_human = human_ether(value_wei)
 
-    gas = svc.estimate_gas({"from": from_c, "to": token_c or to_c, "value": value_wei, "data": data}) or _DEFAULT_GAS
+    gas = estimate_gas(svc.w3, {"from": from_c, "to": token_c or to_c, "value": value_wei, "data": data}) or _DEFAULT_GAS
     fees = svc.suggest_fees()
     balance = svc.get_balance(from_c)
 
@@ -183,7 +184,7 @@ def plan_transfer(
         token_decimals=decimals,
         symbol=symbol,
     )
-    fee_wei = gas * fees["max_fee_per_gas_wei"]
+    fee_wei = worst_case_fee_wei(gas, fees["max_fee_per_gas_wei"])
 
     return {
         "network": network_name(cid),

@@ -11,6 +11,7 @@ from web3 import Web3
 
 from .amounts import TokenAmount
 from .config import ERC20_ABI, KNOWN_TOKENS, network_for, network_name
+from .fees import quote_fees
 from .providers import parse_revert
 from .safety import ensure_testnet
 
@@ -170,34 +171,15 @@ class WalletService:
     # -- gas ----------------------------------------------------------------------
 
     def suggest_fees(self) -> dict:
-        """EIP-1559 fee suggestion: base fee from feeHistory, priority capped."""
-        cid = self.chain_id()
-        try:
-            base_fee = self._base_fee()
-            priority = min(self.w3.eth.max_priority_fee, 3_000_000_000)
-        except Exception:
-            base = int(self.w3.eth.gas_price)
-            base_fee = base // 2
-            priority = min(base // 10, 3_000_000_000)
-        max_fee = base_fee + priority
-        return {
-            "chain_id": cid,
-            "base_fee_wei": base_fee,
-            "max_priority_fee_per_gas_wei": priority,
-            "max_fee_per_gas_wei": max_fee,
-            "max_fee_per_gas_gwei": max_fee / 1e9,
-            "supports_1559": True,
-        }
+        """Fee suggestion for the connected chain, as plain dict edges.
 
-    def _base_fee(self) -> int:
-        latest = self.w3.eth.get_block("latest")
-        if "baseFeePerGas" in latest and latest["baseFeePerGas"] is not None:
-            return int(latest["baseFeePerGas"])
-        hist = self.w3.eth.fee_history(1, "latest", [])
-        return int(hist["baseFeePerGas"][-1])
-
-    def estimate_gas(self, tx: dict) -> int:
-        return int(self.w3.eth.estimate_gas(tx))
+        The numbers come from one :func:`fees.quote_fees` probe — the
+        same quote the tx builder reads — so this dict and the built
+        transaction can never disagree.  ``supports_1559`` reflects the
+        latest block, not an assumption.
+        """
+        quote = quote_fees(self.w3)
+        return {"chain_id": self.chain_id(), **quote.to_dict()}
 
     # -- dry run ------------------------------------------------------------------
 

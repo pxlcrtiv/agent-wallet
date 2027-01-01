@@ -12,6 +12,8 @@ from __future__ import annotations
 
 from web3 import Web3
 
+from .fees import estimate_gas, quote_fees
+
 TRANSFER_SELECTOR = "0xa9059cbb"
 
 
@@ -53,13 +55,6 @@ class UnsignedTxBuilder:
         self.w3 = w3
         self.chain_id = chain_id or int(w3.eth.chain_id)
 
-    def supports_1559(self) -> bool:
-        try:
-            block = self.w3.eth.get_block("latest")
-            return block.get("baseFeePerGas") is not None
-        except Exception:
-            return False
-
     def build(
         self,
         from_address: str,
@@ -75,14 +70,18 @@ class UnsignedTxBuilder:
         """Return the complete unsigned transaction as a JSON-able dict.
 
         No signing field is ever populated.  ``type`` is explicit so any
-        tooling reading the JSON knows which gas model applies.
+        tooling reading the JSON knows which gas model applies.  Fee
+        defaults and the 1559-vs-legacy decision come from one
+        :func:`fees.quote_fees` probe — the same quote the fee suggestion
+        returns — so this transaction and the plan around it can never
+        disagree about the chain.
         """
         from_c = Web3.to_checksum_address(from_address)
         to_c = Web3.to_checksum_address(to_address or "0x" + "00" * 20)
         cid = chain_id or self.chain_id
         nonce = nonce if nonce is not None else int(self.w3.eth.get_transaction_count(from_c))
-        gas_est = gas or self._estimate_gas(
-            {"from": from_c, "to": to_c, "value": value_wei, "data": data or "0x"}
+        gas_est = gas or estimate_gas(
+            self.w3, {"from": from_c, "to": to_c, "value": value_wei, "data": data or "0x"}
         )
 
         base = {
@@ -94,32 +93,18 @@ class UnsignedTxBuilder:
             "data": data or "0x",
             "gas": gas_est,
         }
-        if self.supports_1559():
-            fees = self._fee_tips(max_fee_per_gas, max_priority_fee_per_gas)
+        quote = quote_fees(self.w3)
+        if quote.supports_1559:
             base.update(
                 {
                     "type": "0x2",
-                    "maxFeePerGas": fees["max_fee_per_gas"],
-                    "maxPriorityFeePerGas": fees["max_priority_fee_per_gas"],
+                    "maxFeePerGas": max_fee_per_gas or quote.max_fee_per_gas_wei,
+                    "maxPriorityFeePerGas": max_priority_fee_per_gas or quote.max_priority_fee_per_gas_wei,
                 }
             )
         else:
-            base.update({"type": "0x0", "gasPrice": max_fee_per_gas or int(self.w3.eth.gas_price)})
+            base.update({"type": "0x0", "gasPrice": max_fee_per_gas or quote.max_fee_per_gas_wei})
         return base
-
-    def _estimate_gas(self, tx: dict) -> int:
-        return int(self.w3.eth.estimate_gas(tx))
-
-    def _fee_tips(self, max_fee: int | None, priority: int | None) -> dict:
-        if max_fee is None or priority is None:
-            from .wallet import WalletService
-
-            fees = WalletService(self.w3).suggest_fees()
-            return {
-                "max_fee_per_gas": max_fee or fees["max_fee_per_gas_wei"],
-                "max_priority_fee_per_gas": priority or fees["max_priority_fee_per_gas_wei"],
-            }
-        return {"max_fee_per_gas": max_fee, "max_priority_fee_per_gas": priority}
 
 
 def tx_to_signing_dict(tx: dict) -> dict:
